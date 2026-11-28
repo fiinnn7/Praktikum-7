@@ -9,8 +9,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.pertemuan4.data.remote.RetrofitClient
+import com.example.pertemuan4.data.remote.StudentRemoteDataSource
 import com.example.pertemuan4.data.repository.DefaultStudentRepository
-import com.example.pertemuan4.data.source.StudentLocalDataSource
+import com.example.pertemuan4.data.repository.StudentRepository
 import com.example.pertemuan4.ui.detail.DetailViewModel
 import com.example.pertemuan4.ui.home.HomeViewModel
 import com.example.pertemuan4.ui.screens.AboutScreen
@@ -20,82 +22,46 @@ import com.example.pertemuan4.ui.screens.ProfileScreen
 
 @Composable
 fun NavigationLabApp() {
-    val dataSource = remember { StudentLocalDataSource() }
-    val repository = remember { DefaultStudentRepository(dataSource) }
-
+    val remoteDataSource = remember { StudentRemoteDataSource(RetrofitClient.apiService) }
+    val repository: StudentRepository = remember {
+        DefaultStudentRepository(remoteDataSource)
+    }
     val navController = rememberNavController()
 
-    NavHost(
-        navController = navController,
-        startDestination = Routes.HOME
-    ) {
+    NavHost(navController = navController, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
-            val homeViewModel: HomeViewModel = viewModel(
-                factory = HomeViewModel.factory(repository)
-            )
-
-            LaunchedEffect(Unit) {
-                homeViewModel.loadStudents()
-            }
-
+            val homeViewModel = remember { HomeViewModel(repository) }
             HomeScreen(
                 uiState = homeViewModel.uiState,
-                onOpenDetail = { studentId ->
-                    navController.navigate(Routes.detail(studentId))
-                },
-                onOpenProfile = {
-                    navController.navigate(Routes.PROFILE)
-                },
-                onOpenAbout = {
-                    navController.navigate(Routes.ABOUT)
-                }
+                onStudentClick = { id -> navController.navigate(Routes.detail(id)) },
+                onRetry = homeViewModel::retry,
+                onSearch = homeViewModel::searchStudents,
+                onSearchQueryChange = homeViewModel::updateSearchQuery,
+                onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                onOpenAbout = { navController.navigate(Routes.ABOUT) }
             )
         }
 
         composable(
             route = Routes.DETAIL,
-            arguments = listOf(
-                navArgument("studentId") {
-                    type = NavType.IntType
-                }
-            )
+            arguments = listOf(navArgument("studentId") { type = NavType.IntType })
         ) { backStackEntry ->
-            val studentId =
-                backStackEntry.arguments?.getInt("studentId") ?: -1
-
-            val viewModel: DetailViewModel = viewModel(
-                factory = DetailViewModel.factory(repository)
-            )
-            LaunchedEffect(studentId) {
-                viewModel.loadStudent(studentId)
-            }
-
+            val studentId = backStackEntry.arguments?.getInt("studentId") ?: 0
+            val detailViewModel: DetailViewModel =
+                viewModel(factory = DetailViewModel.factory(repository))
+            LaunchedEffect(studentId) { detailViewModel.loadStudent(studentId) }
             DetailScreen(
-                studentId = studentId,
-                uiState = viewModel.uiState,
-                onBack = {
-                    navController.popBackStack()
-                },
-                onOpenProfile = {
-                    navController.navigate(Routes.PROFILE)
-                }
+                onBack = { navController.popBackStack() },
+                uiState = detailViewModel.uiState
             )
         }
 
         composable(Routes.PROFILE) {
-            ProfileScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+            ProfileScreen(onBack = { navController.popBackStack() })
         }
 
         composable(Routes.ABOUT) {
-            AboutScreen(
-                onBack = {
-                    navController.popBackStack()
-                }
-            )
+            AboutScreen(onBack = { navController.popBackStack() })
         }
     }
 }
