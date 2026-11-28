@@ -9,5 +9,5 @@ object Routes {
 
     const val ABOUT = "about"
 
-    fun detail(studentId: Int): String = "detail/$studentId"
+    fun detail(studentId: Int?): String = "detail/$studentId"
 }

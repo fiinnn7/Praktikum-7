@@ -17,7 +17,9 @@ class DetailViewModel(private val repository: StudentRepository): ViewModel() {
         uiState = if (studentRep != null) {
             DetailUiState(student = studentRep)
         } else {
-            DetailUiState(errorMsg = "Data Tidak Ditemukan")
+            DetailUiState(
+                errorMsg = "Data mahasiswa dengan ID $id tidak tersedia pada daftar mahasiswa."
+            )
         }
     }
     companion object {
@@ -30,3 +32,5 @@ class DetailViewModel(private val repository: StudentRepository): ViewModel() {
 
     }
 }
+
+
